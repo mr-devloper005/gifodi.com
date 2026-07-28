@@ -82,8 +82,8 @@ const taskGrid: Record<TaskKey, string> = {
   profile: 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
 }
 
-// Shared premium surface: hairline border, soft radius, smooth lift on hover.
-const cardBase = 'group block rounded-[var(--tk-radius)] border border-[var(--tk-line)] bg-[var(--tk-surface)] transition duration-500 hover:-translate-y-1.5 hover:shadow-[0_32px_72px_rgba(15,23,42,0.14)]'
+// Shared dark magazine surface: subtle border, smooth lift on hover.
+const cardBase = 'group block rounded-[var(--tk-radius)] border border-[var(--tk-line)] bg-[var(--tk-surface)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_48px_rgba(0,0,0,0.5)] hover:border-[var(--tk-accent)]/30'
 
 export async function EditableTaskArchiveRoute({
   task,
@@ -284,21 +284,41 @@ function ListingArchiveCard({ post, href }: { post: SitePost; href: string }) {
 }
 
 function ClassifiedArchiveCard({ post, href }: { post: SitePost; href: string }) {
+  const image = getImage(post)
   const price = getField(post, ['price', 'amount', 'budget'])
   const location = getField(post, ['location', 'address', 'city'])
   const condition = getField(post, ['condition', 'type', 'availability'])
+  const category = getCategory(post, 'Classified')
+  const dateRaw = (post as Record<string, unknown>).publishedAt as string || (post as Record<string, unknown>).createdAt as string
+  const dateStr = dateRaw ? new Date(dateRaw).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '.') : ''
   return (
-    <Link href={href} className={`${cardBase} flex flex-col p-6 sm:p-7`}>
-      <div className="flex items-start justify-between gap-4">
-        <span className="editable-display text-3xl font-semibold tracking-[-0.03em] text-[var(--tk-accent)]">{price || 'Open offer'}</span>
-        {condition ? <span className="rounded-full bg-[var(--tk-accent-soft)] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--tk-accent)]">{condition}</span> : null}
+    <Link href={href} className={`${cardBase} flex flex-col overflow-hidden`}>
+      {/* Image top */}
+      <div className="relative aspect-[16/10] overflow-hidden bg-[var(--tk-raised)]">
+        <img src={image} alt="" className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
+        {category && (
+          <span className="absolute left-3 top-3 rounded-full bg-[var(--tk-accent)] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-white">
+            {category}
+          </span>
+        )}
+        {condition && (
+          <span className="absolute right-3 top-3 rounded-full bg-black/60 px-3 py-1 text-[10px] font-semibold text-white backdrop-blur-sm">
+            {condition}
+          </span>
+        )}
       </div>
-      <h2 className="editable-display mt-5 text-xl font-semibold leading-snug tracking-[-0.02em]">{post.title}</h2>
-      <RatingLine post={post} />
-      <p className="mt-3 line-clamp-3 flex-1 text-sm leading-7 text-[var(--tk-muted)]">{getSummary(post)}</p>
-      <div className="mt-6 flex items-center justify-between border-t border-[var(--tk-line)] pt-4 text-xs font-medium text-[var(--tk-muted)]">
-        <span className="inline-flex items-center gap-1.5">{location ? <><MapPin className="h-3.5 w-3.5" /> {location}</> : 'Details inside'}</span>
-        <ArrowUpRight className="h-4 w-4 text-[var(--tk-accent)] transition group-hover:translate-x-0.5" />
+      {/* Content */}
+      <div className="flex flex-1 flex-col p-5">
+        {dateStr && <p className="text-[11px] font-semibold text-[var(--tk-accent)]">{dateStr}</p>}
+        <h2 className="editable-display mt-1.5 text-base font-bold uppercase leading-snug tracking-[0.02em]">{post.title}</h2>
+        <p className="mt-2 line-clamp-2 flex-1 text-sm leading-6 text-[var(--tk-muted)]">{getSummary(post)}</p>
+        <div className="mt-4 flex items-center justify-between border-t border-[var(--tk-line)] pt-3 text-xs font-medium text-[var(--tk-muted)]">
+          <span className="flex items-center gap-1.5">
+            {price ? <span className="font-bold text-[var(--tk-accent)]">{price}</span> : location ? <><MapPin className="h-3 w-3" /> {location}</> : 'View details'}
+          </span>
+          <ArrowUpRight className="h-3.5 w-3.5 text-[var(--tk-accent)] transition group-hover:translate-x-0.5" />
+        </div>
       </div>
     </Link>
   )
@@ -354,17 +374,37 @@ function PdfArchiveCard({ post, href }: { post: SitePost; href: string }) {
 }
 
 function ProfileArchiveCard({ post, href }: { post: SitePost; href: string }) {
-  const avatar = getImages(post)[0]
+  const images = getImages(post)
+  const coverImg = images[0]
+  const avatarImg = images[1] || images[0]
   const role = getField(post, ['role', 'designation', 'company', 'location'])
   return (
-    <Link href={href} className={`${cardBase} flex flex-col items-center p-7 text-center`}>
-      <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border border-[var(--tk-line)] bg-[var(--tk-raised)]">
-        {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : <UserRound className="h-10 w-10 text-[var(--tk-muted)]" />}
+    <Link href={href} className={`${cardBase} flex flex-col overflow-hidden`}>
+      {/* Cover image */}
+      <div className="relative h-28 overflow-hidden bg-[var(--tk-raised)]">
+        {coverImg ? (
+          <img src={coverImg} alt="" className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]" />
+        ) : (
+          <div className="h-full w-full" style={{ background: 'linear-gradient(135deg, var(--tk-accent-soft) 0%, var(--tk-raised) 100%)' }} />
+        )}
       </div>
-      <h2 className="editable-display mt-5 text-lg font-semibold tracking-[-0.02em]">{post.title}</h2>
-      {role ? <p className="mt-1.5 text-xs font-medium uppercase tracking-[0.16em] text-[var(--tk-accent)]">{role}</p> : null}
-      <RatingLine post={post} center />
-      <p className="mt-3 line-clamp-2 text-sm leading-6 text-[var(--tk-muted)]">{getSummary(post)}</p>
+      {/* Avatar */}
+      <div className="flex flex-col items-center px-5 pb-6">
+        <div className="relative -mt-10 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-4 border-[var(--tk-surface)] bg-[var(--tk-raised)]">
+          {avatarImg ? (
+            <img src={avatarImg} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <UserRound className="h-9 w-9 text-[var(--tk-muted)]" />
+          )}
+        </div>
+        <h2 className="editable-display mt-4 text-center text-base font-bold tracking-[-0.01em]">{post.title}</h2>
+        {role ? (
+          <p className="mt-1 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--tk-accent)]">{role}</p>
+        ) : null}
+        <RatingLine post={post} center />
+        <p className="mt-3 line-clamp-2 text-center text-sm leading-6 text-[var(--tk-muted)]">{getSummary(post)}</p>
+        <CardArrow label="View profile" />
+      </div>
     </Link>
   )
 }
